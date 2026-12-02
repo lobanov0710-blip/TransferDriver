@@ -2,6 +2,10 @@ plugins {
     alias(libs.plugins.android.application)
 }
 android {
+    sourceSets.named("main") {
+        java.srcDir(rootProject.file("shared/regions/java"))
+        res.srcDir(rootProject.file("shared/regions/res"))
+    }
     namespace = "ru.transferservis.admin"
     compileSdk { version = release(37) }
     buildFeatures { buildConfig = true }

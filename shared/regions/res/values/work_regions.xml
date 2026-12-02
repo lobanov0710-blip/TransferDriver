@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Russian subdivision labels and codes from Unicode CLDR 48, Unicode-3.0. -->
+<resources>
+    <string-array name="work_region_names" translatable="false">
+        <item>Адыгея</item>
+        <item>Алтайский край</item>
+        <item>Амурская область</item>
+        <item>Архангельская область</item>
+        <item>Астраханская область</item>
+        <item>Башкортостан</item>
+        <item>Белгородская область</item>
+        <item>Брянская область</item>
+        <item>Бурятия</item>
+        <item>Владимирская область</item>
+        <item>Волгоградская область</item>
+        <item>Вологодская область</item>
+        <item>Воронежская область</item>
+        <item>Дагестан</item>
+        <item>Еврейская автономная область</item>
+        <item>Забайкальский край</item>
+        <item>Ивановская область</item>
+        <item>Ингушетия</item>
+        <item>Иркутская область</item>
+        <item>Кабардино-Балкария</item>
+        <item>Калининградская область</item>
+        <item>Калмыкия</item>
+        <item>Калужская область</item>
+        <item>Камчатский край</item>
+        <item>Карачаево-Черкесия</item>
+        <item>Кемеровская область</item>
+        <item>Кировская область</item>
+        <item>Костромская область</item>
+        <item>Краснодарский край</item>
+        <item>Красноярский край</item>
+        <item>Курганская область</item>
+        <item>Курская область</item>
+        <item>Ленинградская область</item>
+        <item>Липецкая область</item>
+        <item>Магаданская область</item>
+        <item>Марий Эл</item>
+        <item>Мордовия</item>
+        <item>Москва</item>
+        <item>Московская область</item>
+        <item>Мурманская область</item>
+        <item>Ненецкий автономный округ</item>
+        <item>Нижегородская область</item>
+        <item>Новгородская область</item>
+        <item>Новосибирская область</item>
+        <item>Омская область</item>
+        <item>Оренбургская область</item>
+        <item>Орловская область</item>
+        <item>Пензенская область</item>
+        <item>Пермский край</item>
+        <item>Приморский край</item>
+        <item>Псковская область</item>
+        <item>Республика Алтай</item>
+        <item>Республика Карелия</item>
+        <item>Республика Коми</item>
+        <item>Республика Северная Осетия-Алания</item>
+        <item>Ростовская область</item>
+        <item>Рязанская область</item>
+        <item>Самарская область</item>
+        <item>Санкт-Петербург</item>
+        <item>Саратовская область</item>
+        <item>Сахалинская область</item>
+        <item>Свердловская область</item>
+        <item>Смоленская область</item>
+        <item>Ставропольский край</item>
+        <item>Тамбовская область</item>
+        <item>Татарстан</item>
+        <item>Тверская область</item>
+        <item>Томская область</item>
+        <item>Тульская область</item>
+        <item>Тыва</item>
+        <item>Тюменская область</item>
+        <item>Удмуртия</item>
+        <item>Ульяновская область</item>
+        <item>Хабаровский край</item>
+        <item>Хакасия</item>
+        <item>Ханты-Мансийский автономный округ — Югра</item>
+        <item>Челябинская область</item>
+        <item>Чечня</item>
+        <item>Чувашия</item>
+        <item>Чукотский автономный округ</item>
+        <item>Якутия</item>
+        <item>Ямало-Ненецкий автономный округ</item>
+        <item>Ярославская область</item>
+    </string-array>
+    <string-array name="work_region_codes" translatable="false">
+        <item>ruad</item>
+        <item>rualt</item>
+        <item>ruamu</item>
+        <item>ruark</item>
+        <item>ruast</item>
+        <item>ruba</item>
+        <item>rubel</item>
+        <item>rubry</item>
+        <item>rubu</item>
+        <item>ruvla</item>
+        <item>ruvgg</item>
+        <item>ruvlg</item>
+        <item>ruvor</item>
+        <item>ruda</item>
+        <item>ruyev</item>
+        <item>ruzab</item>
+        <item>ruiva</item>
+        <item>ruin</item>
+        <item>ruirk</item>
+        <item>rukb</item>
+        <item>rukgd</item>
+        <item>rukl</item>
+        <item>ruklu</item>
+        <item>rukam</item>
+        <item>rukc</item>
+        <item>rukem</item>
+        <item>rukir</item>
+        <item>rukos</item>
+        <item>rukda</item>
+        <item>rukya</item>
+        <item>rukgn</item>
+        <item>rukrs</item>
+        <item>rulen</item>
+        <item>rulip</item>
+        <item>rumag</item>
+        <item>rume</item>
+        <item>rumo</item>
+        <item>rumow</item>
+        <item>rumos</item>
+        <item>rumur</item>
+        <item>runen</item>
+        <item>runiz</item>
+        <item>rungr</item>
+        <item>runvs</item>
+        <item>ruoms</item>
+        <item>ruore</item>
+        <item>ruorl</item>
+        <item>rupnz</item>
+        <item>ruper</item>
+        <item>rupri</item>
+        <item>rupsk</item>
+        <item>rual</item>
+        <item>rukr</item>
+        <item>ruko</item>
+        <item>ruse</item>
+        <item>ruros</item>
+        <item>rurya</item>
+        <item>rusam</item>
+        <item>ruspe</item>
+        <item>rusar</item>
+        <item>rusak</item>
+        <item>rusve</item>
+        <item>rusmo</item>
+        <item>rusta</item>
+        <item>rutam</item>
+        <item>ruta</item>
+        <item>rutve</item>
+        <item>rutom</item>
+        <item>rutul</item>
+        <item>ruty</item>
+        <item>rutyu</item>
+        <item>ruud</item>
+        <item>ruuly</item>
+        <item>rukha</item>
+        <item>rukk</item>
+        <item>rukhm</item>
+        <item>ruche</item>
+        <item>ruce</item>
+        <item>rucu</item>
+        <item>ruchu</item>
+        <item>rusa</item>
+        <item>ruyan</item>
+        <item>ruyar</item>
+    </string-array>
+</resources>

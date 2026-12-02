@@ -31,6 +31,19 @@ public final class AssignmentContractTest {
         JsonObject b=AssignmentTestData.options();b.addProperty("orderId","order_other001");rejectOptions(b);
         b=AssignmentTestData.options();b.addProperty("orderRevision",8);try{Assignments.Options.parse(b,AssignmentTestData.parsedOrder(),"");fail();}catch(AdminApiClient.Failure changed){assertEquals(409,changed.status);}
     }
+    @Test public void optionalHomeBadgeOnlyAppliesToEligibleOptions() throws Exception {
+        assertFalse(AssignmentTestData.parsedOptions().rows.get(0).onWayHome);
+        JsonObject body = AssignmentTestData.options();
+        JsonObject row = body.getAsJsonArray("options").get(0).getAsJsonObject();
+        row.addProperty("onWayHome", true);
+        assertTrue(Assignments.Options.parse(body, AssignmentTestData.parsedOrder(), "").rows.get(0).onWayHome);
+        row.addProperty("onWayHome", "true");
+        rejectOptions(body);
+        row.addProperty("onWayHome", true);
+        row.addProperty("eligible", false);
+        row.getAsJsonArray("blockers").add("vehicle_not_approved");
+        rejectOptions(body);
+    }
     @Test public void eligibilityCannotContradictBlockersOrOnlineVehicle(){
         JsonObject b=AssignmentTestData.options();b.getAsJsonArray("options").get(0).getAsJsonObject().getAsJsonArray("blockers").add("vehicle_not_approved");rejectOptions(b);
         b=AssignmentTestData.options();b.getAsJsonArray("options").get(0).getAsJsonObject().getAsJsonObject("availability").addProperty("state","on_line");rejectOptions(b);

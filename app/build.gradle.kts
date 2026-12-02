@@ -4,6 +4,10 @@ plugins {
 }
 
 android {
+    sourceSets.named("main") {
+        java.srcDir(rootProject.file("shared/regions/java"))
+        res.srcDir(rootProject.file("shared/regions/res"))
+    }
     namespace = "ru.transferservis.driver"
 
     compileSdk {

@@ -48,4 +48,10 @@
     <string name="assignment_unchanged">Эта связка уже назначена.</string>
     <string name="assignment_original">Исходный выбор до отправки:</string>
     <string name="assignment_current_state">Состояние заказа по последнему чтению: %1$s</string>
+    <string name="assignment_pickup_region">Регион посадки</string>
+    <string name="assignment_dropoff_region">Регион высадки</string>
+    <string name="assignment_region_unset">Не выбран</string>
+    <string name="assignment_region_value">%1$s: %2$s</string>
+    <string name="assignment_region_help">Подтвердите регионы посадки и высадки, чтобы увидеть, кому заказ по пути домой.</string>
+    <string name="assignment_on_way_home">По пути домой</string>
 </resources>
