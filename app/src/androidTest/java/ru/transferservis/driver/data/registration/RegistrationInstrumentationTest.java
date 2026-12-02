@@ -146,20 +146,25 @@ public final class RegistrationInstrumentationTest {
     }
     private void click(int id){instrumentation.runOnMainSync(()->activity.findViewById(id).performClick());}
     private void enter(int id,String text){instrumentation.runOnMainSync(()->((EditText)activity.findViewById(id)).setText(text));}
+    private void choosePilotRegion() {
+        click(R.id.regionInput);
+        androidx.test.espresso.Espresso.onData(org.hamcrest.Matchers.equalTo("Нижегородская область"))
+                .perform(androidx.test.espresso.action.ViewActions.click());
+    }
     @Test public void uiSavesRevisionAndConfirmedPhoneCannotBeEdited() throws Exception {
         AtomicInteger writes=new AtomicInteger();JsonObject data=JsonParser.parseString(DRAFT).getAsJsonObject();
         launch(chain->{if(chain.request().method().equals("PUT")){
             writes.incrementAndGet();okio.Buffer buffer=new okio.Buffer();chain.request().body().writeTo(buffer);JsonObject body=JsonParser.parseString(buffer.readUtf8()).getAsJsonObject();
-            assertEquals(4,body.size());assertEquals(1,body.get("expectedRevision").getAsInt());assertEquals("2000-02-29",body.get("birthDate").getAsString());assertFalse(body.has("phone"));
-            data.getAsJsonObject("profile").addProperty("fullName",body.get("fullName").getAsString());data.getAsJsonObject("profile").addProperty("birthDate","2000-02-29");data.getAsJsonObject("profile").addProperty("region","Synthetic Region");data.getAsJsonObject("profile").addProperty("revision",2);
+            assertEquals(4,body.size());assertEquals(1,body.get("expectedRevision").getAsInt());assertEquals("2000-02-29",body.get("birthDate").getAsString());assertFalse(body.has("phone"));assertEquals("Нижегородская область",body.get("region").getAsString());
+            data.getAsJsonObject("profile").addProperty("fullName",body.get("fullName").getAsString());data.getAsJsonObject("profile").addProperty("birthDate","2000-02-29");data.getAsJsonObject("profile").addProperty("region",body.get("region").getAsString());data.getAsJsonObject("profile").addProperty("revision",2);
             return response(chain,200,"{\"ok\":true}");}return response(chain,200,data.toString());});
-        enter(R.id.fullNameInput,"Synthetic Driver");enter(R.id.birthDateInput,"29.02.2000");enter(R.id.regionInput,"Synthetic Region");click(R.id.registrationSaveProfile);awaitText("Сохранено");assertEquals(1,writes.get());
+        enter(R.id.fullNameInput,"Synthetic Driver");enter(R.id.birthDateInput,"29.02.2000");choosePilotRegion();click(R.id.registrationSaveProfile);awaitText("Сохранено");assertEquals(1,writes.get());
         instrumentation.runOnMainSync(()->{assertFalse(activity.findViewById(R.id.registrationPhone) instanceof EditText);assertTrue((activity.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)!=0);});
         assertFalse(context.getPackageManager().getActivityInfo(activity.getComponentName(),0).exported);
     }
     @Test public void ambiguousUiMutationRequiresReloadBeforeAnotherSave() throws Exception {
         AtomicInteger writes=new AtomicInteger();launch(chain->{if(chain.request().method().equals("PUT")){writes.incrementAndGet();throw new IOException("Synthetic disconnect");}return response(chain,200,DRAFT);});
-        enter(R.id.fullNameInput,"Synthetic Driver");enter(R.id.birthDateInput,"29.02.2000");enter(R.id.regionInput,"Synthetic Region");click(R.id.registrationSaveProfile);awaitText("могло сохраниться");
+        enter(R.id.fullNameInput,"Synthetic Driver");enter(R.id.birthDateInput,"29.02.2000");choosePilotRegion();click(R.id.registrationSaveProfile);awaitText("могло сохраниться");
         assertEquals(1,writes.get());instrumentation.runOnMainSync(()->assertEquals(View.GONE,activity.findViewById(R.id.registrationOverview).getVisibility()));
         click(R.id.registrationSaveProfile);assertEquals(1,writes.get());click(R.id.registrationReload);awaitText("Статус анкеты");
     }

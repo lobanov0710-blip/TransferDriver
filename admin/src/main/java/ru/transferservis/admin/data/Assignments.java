@@ -52,10 +52,10 @@ public final class Assignments {
     }
     public static final class Option {
         public final String driverId,fullName,vehicleId,make,model,plate,status,state,activeVehicleId;
-        public final boolean eligible;
+        public final boolean eligible, onWayHome;
         public final List<String> blockers;
         private Option(JsonObject row)throws IOException {
-            keys(row,"driverId","fullName","vehicleId","make","model","plate","status","availability","eligible","blockers");
+            keys(row,"driverId","fullName","vehicleId","make","model","plate","status","availability","eligible","blockers","onWayHome");
             driverId=driverId(text(row,"driverId",100));vehicleId=vehicleId(text(row,"vehicleId",108));
             fullName=nullable(row,"fullName",100);make=text(row,"make",80);model=text(row,"model",80);plate=text(row,"plate",32);
             status=nullable(row,"status",40);if(status!=null&&!Arrays.asList("draft","pending_review","approved","photo_check_required","suspended","rejected").contains(status))throw invalid();
@@ -63,6 +63,10 @@ public final class Assignments {
             state=choice(availability,"state","off_line","on_line");activeVehicleId=nullable(availability,"activeVehicleId",108);
             if(activeVehicleId!=null)vehicleId(activeVehicleId);if("on_line".equals(state)&&activeVehicleId==null)throw invalid();
             JsonElement flag=field(row,"eligible");if(!flag.isJsonPrimitive()||!flag.getAsJsonPrimitive().isBoolean())throw invalid();eligible=flag.getAsBoolean();
+            JsonElement home = row.get("onWayHome");
+            if (home != null && (!home.isJsonPrimitive() || !home.getAsJsonPrimitive().isBoolean())) throw invalid();
+            onWayHome = home != null && home.getAsBoolean();
+            if (onWayHome && !eligible) throw invalid();
             List<String> reasons=new ArrayList<>();HashSet<String> seen=new HashSet<>();
             for(JsonElement item:array(row,"blockers",20)) {
                 if(!item.isJsonPrimitive()||!item.getAsJsonPrimitive().isString())throw invalid();String code=item.getAsString();

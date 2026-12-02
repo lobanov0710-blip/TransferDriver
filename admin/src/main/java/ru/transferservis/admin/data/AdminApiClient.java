@@ -35,7 +35,20 @@ public final class AdminApiClient {
         String next=Assignments.cursor(cursor);return request("GET","v1/admin/orders?limit=20"+(status.isEmpty()?"":"&status="+status)+(next.isEmpty()?"":"&cursor="+next),null,token,null,scope);
     }
     JsonObject assignmentOptions(String token,String id,String cursor,long scope)throws IOException {
-        String next=Assignments.cursor(cursor);return request("GET","v1/admin/orders/"+Assignments.orderId(id)+"/assignment-options?limit=20"+(next.isEmpty()?"":"&cursor="+next),null,token,null,scope);
+        return assignmentOptions(token, id, cursor, null, null, scope);
+    }
+    JsonObject assignmentOptions(String token,String id,String cursor,String pickup,String dropoff,long scope)throws IOException {
+        String next = Assignments.cursor(cursor);
+        String regions = "";
+        if (pickup != null || dropoff != null) {
+            if (pickup == null || dropoff == null || pickup.equals(dropoff)
+                    || !pickup.matches("ru[a-z]{2,3}") || !dropoff.matches("ru[a-z]{2,3}")) {
+                throw new IOException("Invalid assignment regions");
+            }
+            regions = "&pickupRegion=" + pickup + "&dropoffRegion=" + dropoff;
+        }
+        return request("GET", "v1/admin/orders/" + Assignments.orderId(id) + "/assignment-options?limit=20"
+                + (next.isEmpty() ? "" : "&cursor=" + next) + regions, null, token, null, scope);
     }
     JsonObject assignmentCommand(String token,AssignmentAction action)throws IOException {
         return request("POST","v1/admin/orders/"+Assignments.orderId(action.order.id)+(action.reassign?"/reassign":"/assign"),action.body(),token,action.key,action.scope);

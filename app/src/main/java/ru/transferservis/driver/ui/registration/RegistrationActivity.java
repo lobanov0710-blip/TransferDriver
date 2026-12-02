@@ -1,6 +1,9 @@
 package ru.transferservis.driver.ui.registration;
 
 import android.os.Bundle;
+import androidx.appcompat.app.AlertDialog;
+import java.util.Arrays;
+import ru.transferservis.shared.SecureRegionPicker;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -30,6 +33,8 @@ public final class RegistrationActivity extends SecureActivity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private RegistrationRepository repository;
     private Registration registration;
+    private AlertDialog regionPicker;
+    private String[] workRegions;
     private Registration.Vehicle editing;
     private boolean started, busy, vehicleScreen;
     private int generation;
@@ -63,6 +68,9 @@ public final class RegistrationActivity extends SecureActivity {
             @Override public void handleOnBackPressed() { back(); }
         });
         repository = new RegistrationRepository(this);
+        workRegions = getResources().getStringArray(R.array.work_region_names);
+        input(R.id.regionInput).setKeyListener(null);
+        input(R.id.regionInput).setOnClickListener(view -> chooseWorkRegion());
         findViewById(R.id.registrationReload).setOnClickListener(view -> reload());
         findViewById(R.id.registrationSaveProfile).setOnClickListener(view -> saveProfile());
         findViewById(R.id.registrationAddVehicle).setOnClickListener(view -> openVehicle(null));
@@ -71,7 +79,9 @@ public final class RegistrationActivity extends SecureActivity {
     }
     @Override protected void onStart() { super.onStart(); started = true; reload(); }
     @Override protected void onStop() {
-        started = false; generation++; repository.cancel(); clear(); super.onStop();
+        started = false;
+        if (regionPicker != null) { regionPicker.dismiss(); regionPicker = null; }
+        generation++; repository.cancel(); clear(); super.onStop();
     }
     @Override protected void onDestroy() { repository.cancel(); executor.shutdownNow(); super.onDestroy(); }
     private void back() { if (vehicleScreen && !busy) showOverview(); else finish(); }
@@ -158,15 +168,29 @@ public final class RegistrationActivity extends SecureActivity {
         findViewById(R.id.registrationSaveVehicle).setEnabled(editable);
         message(vehicle == null ? "Новый автомобиль" : "Статус автомобиля: " + status(vehicle.status)); top();
     }
+    private void chooseWorkRegion() {
+        if (!started || busy || registration == null || !registration.editable() || !repository.current(scope)) return;
+        if (regionPicker != null && regionPicker.isShowing()) return;
+        regionPicker = SecureRegionPicker.show(this, R.string.registration_region_label, workRegions, index -> {
+            if (started && !busy && registration != null && repository.current(scope)) {
+                input(R.id.regionInput).setText(workRegions[index]);
+                layout(R.id.regionInput).setError(null);
+            }
+        });
+    }
     private void saveProfile() {
         if (registration == null || busy || !registration.editable()) return;
         boolean valid = check(R.id.fullNameInput, 2, 100, "Введите ФИО: от 2 до 100 символов");
-        valid = check(R.id.regionInput, 1, 120, "Введите регион работы") && valid;
+        String region = text(R.id.regionInput);
+        // A legacy region can be kept while correcting another field in a saved application.
+        boolean validRegion = !region.isEmpty() && (region.equals(registration.region) || Arrays.asList(workRegions).contains(region));
+        layout(R.id.regionInput).setError(validRegion ? null : getString(R.string.registration_select_region));
+        valid = valid && validRegion;
         String date = Registration.inputDate(text(R.id.birthDateInput));
         layout(R.id.birthDateInput).setError(date == null ? "Введите существующую дату: ДД.ММ.ГГГГ, не позднее сегодня" : null);
         if (!valid || date == null) { message("Проверьте отмеченные поля"); return; }
         JsonObject body = new JsonObject(); body.addProperty("fullName", text(R.id.fullNameInput));
-        body.addProperty("birthDate", date); body.addProperty("region", text(R.id.regionInput)); body.addProperty("expectedRevision", registration.revision);
+        body.addProperty("birthDate", date); body.addProperty("region", region); body.addProperty("expectedRevision", registration.revision);
         long expectedScope = scope;
         mutate(expectedScope, () -> repository.saveProfile(expectedScope, body));
     }

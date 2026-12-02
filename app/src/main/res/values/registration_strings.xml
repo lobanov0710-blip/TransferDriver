@@ -33,4 +33,5 @@
     <string-array name="registration_class_choices"><item>Выберите класс</item><item>Комфорт</item><item>Бизнес</item><item>Минивэн</item></string-array>
     <string-array name="registration_baggage_choices"><item>Выберите объём багажа</item><item>Меньше стандартного</item><item>Стандартный</item><item>Большой</item></string-array>
     <string-array name="registration_usage_choices"><item>Выберите основание</item><item>Собственность</item><item>Аренда</item><item>Иное</item></string-array>
+    <string name="registration_select_region">Выберите регион работы из списка</string>
 </resources>

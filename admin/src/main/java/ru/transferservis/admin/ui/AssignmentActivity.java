@@ -32,6 +32,7 @@ import ru.transferservis.admin.data.AdminApiClient;
 import ru.transferservis.admin.data.AssignmentAction;
 import ru.transferservis.admin.data.AssignmentRepository;
 import ru.transferservis.admin.data.Assignments;
+import ru.transferservis.shared.SecureRegionPicker;
 
 /** Foreground-only operational surface. A human confirms every immutable assignment intent. */
 public final class AssignmentActivity extends AppCompatActivity {
@@ -44,6 +45,9 @@ public final class AssignmentActivity extends AppCompatActivity {
     private AdminAccess access;
     private AssignmentAction uncertain;
     private AlertDialog confirmation;
+    private AlertDialog regionPicker;
+    private int pickupRegion = -1, dropoffRegion = -1;
+    private String[] regionNames, regionCodes;
     private String status="",orderCursor="",optionCursor="";
     private long scope;
     private int generation,stage,message;
@@ -60,6 +64,8 @@ public final class AssignmentActivity extends AppCompatActivity {
         ViewCompat.setOnApplyWindowInsetsListener(root,(view,insets)->{Insets bars=insets.getInsets(WindowInsetsCompat.Type.systemBars()|WindowInsetsCompat.Type.displayCutout());int pad=dp(16);
             view.setPadding(pad+bars.left,bars.top,pad+bars.right,pad+Math.max(bars.bottom,insets.getInsets(WindowInsetsCompat.Type.ime()).bottom));return insets;});
         ViewCompat.requestApplyInsets(root);ViewCompat.setAccessibilityHeading(findViewById(R.id.assignmentHeading),true);
+        regionNames = getResources().getStringArray(R.array.work_region_names);
+        regionCodes = getResources().getStringArray(R.array.work_region_codes);
         repository=new AssignmentRepository(this);((MaterialToolbar)findViewById(R.id.assignmentToolbar)).setNavigationOnClickListener(v->back());
         getOnBackPressedDispatcher().addCallback(this,new OnBackPressedCallback(true){@Override public void handleOnBackPressed(){back();}});
         Spinner filter=findViewById(R.id.assignmentFilter);filter.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,getResources().getStringArray(R.array.assignment_filters)));
@@ -75,6 +81,8 @@ public final class AssignmentActivity extends AppCompatActivity {
     }
     @Override protected void onStart(){super.onStart();started=true;restart();}
     @Override protected void onStop(){started=false;generation++;repository.cancel();scope=0;busy=false;if(confirmation!=null){confirmation.dismiss();confirmation=null;}
+        if (regionPicker != null) { regionPicker.dismiss(); regionPicker = null; }
+        pickupRegion = dropoffRegion = -1;
         orders=null;options=null;selected=null;access=null;uncertain=null;stage=ORDERS;status="";orderCursor="";optionCursor="";orderHistory.clear();optionHistory.clear();message=0;
         ((Spinner)findViewById(R.id.assignmentFilter)).setSelection(0);clearReason();render();super.onStop();}
     @Override protected void onDestroy(){repository.cancel();executor.shutdownNow();super.onDestroy();}
@@ -92,13 +100,49 @@ public final class AssignmentActivity extends AppCompatActivity {
     }
     private void loadOrders(String cursor,int direction){
         if(busy)return;stage=ORDERS;selected=null;options=null;clearReason();
+        pickupRegion = dropoffRegion = -1;
         String prior=orderCursor;read(expected->repository.orders(expected,status,cursor),page->{
             if(direction>0)orderHistory.addLast(prior);else if(direction<0)orderHistory.removeLast();orderCursor=cursor;orders=page;});
     }
     private void loadOptions(Assignments.Order order,String cursor,int direction){
         if(busy||uncertain!=null)return;stage=OPTIONS;selected=null;clearReason();String prior=optionCursor;
-        read(expected->repository.options(expected,order,cursor),page->{if(direction>0)optionHistory.addLast(prior);else if(direction<0)optionHistory.removeLast();optionCursor=cursor;options=page;});
+        String pickup = hasReturnRoute() ? regionCodes[pickupRegion] : null;
+        String dropoff = hasReturnRoute() ? regionCodes[dropoffRegion] : null;
+        read(expected->repository.options(expected,order,cursor,pickup,dropoff),page->{if(direction>0)optionHistory.addLast(prior);else if(direction<0)optionHistory.removeLast();optionCursor=cursor;options=page;});
     }
+    private boolean hasReturnRoute() {
+        return pickupRegion >= 0 && dropoffRegion >= 0 && pickupRegion != dropoffRegion;
+    }
+
+    private void chooseRegion(boolean pickup) {
+        if (!started || busy || stage != OPTIONS || options == null || !repository.current(scope)) return;
+        if (regionPicker != null && regionPicker.isShowing()) return;
+        String[] choices = new String[regionNames.length + 1];
+        choices[0] = getString(R.string.assignment_region_unset);
+        System.arraycopy(regionNames, 0, choices, 1, regionNames.length);
+        Assignments.Order order = options.order;
+        regionPicker = SecureRegionPicker.show(this,
+                pickup ? R.string.assignment_pickup_region : R.string.assignment_dropoff_region,
+                choices, index -> {
+                    if (!started || busy || stage != OPTIONS || options == null
+                            || options.order != order || !repository.current(scope)) return;
+                    int selection = index - 1;
+                    if (selection == (pickup ? pickupRegion : dropoffRegion)) return;
+                    boolean wasReturnRoute = hasReturnRoute();
+                    if (pickup) pickupRegion = selection; else dropoffRegion = selection;
+                    if (wasReturnRoute || hasReturnRoute()) {
+                        optionHistory.clear();
+                        optionCursor = "";
+                        loadOptions(order, "", 0);
+                    } else render();
+                });
+    }
+
+    private String regionText(int label, int index) {
+        return getString(R.string.assignment_region_value, getString(label),
+                index < 0 ? getString(R.string.assignment_region_unset) : regionNames[index]);
+    }
+
     private void page(boolean forward){if(busy||uncertain!=null)return;
         if(stage==ORDERS&&orders!=null){String next=forward?orders.nextCursor:orderHistory.peekLast();if(next!=null)loadOrders(next,forward?1:-1);}
         else if(stage==OPTIONS&&options!=null){String next=forward?options.nextCursor:optionHistory.peekLast();if(next!=null)loadOptions(options.order,next,forward?1:-1);}}
@@ -157,8 +201,12 @@ public final class AssignmentActivity extends AppCompatActivity {
             if(orders!=null)for(Assignments.Order current:orders.rows)if(current.id.equals(uncertain.order.id))label(rows,getString(R.string.assignment_current_state,stateText(current)));return;}
         if(stage==ORDERS&&orders!=null){if(orders.rows.isEmpty())label(rows,getString(R.string.assignment_empty_orders));
             for(Assignments.Order order:orders.rows)row(rows,orderText(order),access!=null&&access.canAssign(order.needsReassignPermission()),()->{optionHistory.clear();optionCursor="";loadOptions(order,"",0);});}
-        else if(stage==OPTIONS&&options!=null){label(rows,orderText(options.order));if(options.rows.isEmpty())label(rows,getString(R.string.assignment_empty_options));
-            for(Assignments.Option option:options.rows){if(!option.eligible){label(rows,optionText(option));}else row(rows,optionText(option),access!=null&&access.canAssign(options.order.needsReassignPermission())&&(options.order.newAssignment()||options.order.reassignable()),()->{selected=option;stage=FORM;clearReason();message=0;((Button)findViewById(R.id.assignmentConfirm)).setText(options.order.reassignable()?R.string.assignment_reassign:R.string.assignment_prepare);render();});
+        else if(stage==OPTIONS&&options!=null){label(rows,orderText(options.order));
+            label(rows, getString(R.string.assignment_region_help));
+            row(rows, regionText(R.string.assignment_pickup_region, pickupRegion), true, () -> chooseRegion(true));
+            row(rows, regionText(R.string.assignment_dropoff_region, dropoffRegion), true, () -> chooseRegion(false));
+            if(options.rows.isEmpty())label(rows,getString(R.string.assignment_empty_options));
+            for(Assignments.Option option:options.rows){if(!option.eligible){label(rows,optionText(option));}else row(rows,optionText(option) + (hasReturnRoute() && option.onWayHome ? "\n" + getString(R.string.assignment_on_way_home) : ""),access!=null&&access.canAssign(options.order.needsReassignPermission())&&(options.order.newAssignment()||options.order.reassignable()),()->{selected=option;stage=FORM;clearReason();message=0;((Button)findViewById(R.id.assignmentConfirm)).setText(options.order.reassignable()?R.string.assignment_reassign:R.string.assignment_prepare);render();});
                 for(String blocker:option.blockers)label(rows,getString(blocker(blocker)));}}
     }
     private void row(LinearLayout rows,String text,boolean enabled,Runnable action){MaterialButton button=new MaterialButton(this,null,com.google.android.material.R.attr.materialButtonOutlinedStyle);

@@ -40,8 +40,11 @@ public final class AssignmentRepository {
         Assignments.Orders page=Assignments.Orders.parse(api.assignmentOrders(session.accessToken,status,cursor,scope),cursor);require(scope);return new Read<>(access,page);
     }
     public Read<Assignments.Options> options(long scope,Assignments.Order order,String cursor)throws IOException {
+        return options(scope, order, cursor, null, null);
+    }
+    public Read<Assignments.Options> options(long scope,Assignments.Order order,String cursor,String pickup,String dropoff)throws IOException {
         AdminAccess access=authorize(scope);if(!access.canAssign(order.needsReassignPermission()))throw new AdminApiClient.Failure(403);
-        Assignments.Options page=Assignments.Options.parse(api.assignmentOptions(require(scope).accessToken,order.id,cursor,scope),order,cursor);
+        Assignments.Options page=Assignments.Options.parse(api.assignmentOptions(require(scope).accessToken,order.id,cursor,pickup,dropoff,scope),order,cursor);
         require(scope);return new Read<>(access,page);
     }
     public AdminAccess apply(AssignmentAction action)throws IOException {
