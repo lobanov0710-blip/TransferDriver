@@ -39,7 +39,15 @@ final class AssignmentServer implements Interceptor {
             if(status==null||status.equals(state))body.getAsJsonArray("orders").add(order(chain.request().url().queryParameter("cursor")==null?ORDER:"order_native002"));
             if(duplicateRoute)body.getAsJsonArray("orders").add(order("order_native002"));
             if(paginate&&chain.request().url().queryParameter("cursor")==null)body.addProperty("nextCursor","page_native2");return reply(chain,200,body);}
-        if(path.endsWith("/assignment-options"))return reply(chain,200,options());
+        if(path.endsWith("/assignment-options")) {
+            JsonObject body = options();
+            if ("rumow".equals(chain.request().url().queryParameter("pickupRegion"))
+                    && "runiz".equals(chain.request().url().queryParameter("dropoffRegion"))) {
+                JsonObject candidate = body.getAsJsonArray("options").get(0).getAsJsonObject();
+                if (candidate.get("eligible").getAsBoolean()) candidate.addProperty("onWayHome", true);
+            }
+            return reply(chain, 200, body);
+        }
         org.junit.Assert.assertTrue(path.endsWith("/assign")||path.endsWith("/reassign"));org.junit.Assert.assertTrue(chain.request().body().isOneShot());commands.incrementAndGet();lastPath=path;
         okio.Buffer bytes=new okio.Buffer();chain.request().body().writeTo(bytes);String raw=bytes.readUtf8(),key=chain.request().header("Idempotency-Key");JsonObject body=object(raw);org.junit.Assert.assertEquals(4,body.size());
         org.junit.Assert.assertTrue(key.startsWith("assignment-"));

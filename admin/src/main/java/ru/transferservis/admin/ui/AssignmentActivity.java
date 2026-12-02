@@ -202,9 +202,13 @@ public final class AssignmentActivity extends AppCompatActivity {
         if(stage==ORDERS&&orders!=null){if(orders.rows.isEmpty())label(rows,getString(R.string.assignment_empty_orders));
             for(Assignments.Order order:orders.rows)row(rows,orderText(order),access!=null&&access.canAssign(order.needsReassignPermission()),()->{optionHistory.clear();optionCursor="";loadOptions(order,"",0);});}
         else if(stage==OPTIONS&&options!=null){label(rows,orderText(options.order));
-            label(rows, getString(R.string.assignment_region_help));
-            row(rows, regionText(R.string.assignment_pickup_region, pickupRegion), true, () -> chooseRegion(true));
-            row(rows, regionText(R.string.assignment_dropoff_region, dropoffRegion), true, () -> chooseRegion(false));
+            LinearLayout regionControls = new LinearLayout(this);
+            regionControls.setOrientation(LinearLayout.VERTICAL);
+            regionControls.setSaveFromParentEnabled(false);
+            rows.addView(regionControls, new LinearLayout.LayoutParams(-1, -2));
+            label(regionControls, getString(R.string.assignment_region_help));
+            row(regionControls, regionText(R.string.assignment_pickup_region, pickupRegion), true, () -> chooseRegion(true));
+            row(regionControls, regionText(R.string.assignment_dropoff_region, dropoffRegion), true, () -> chooseRegion(false));
             if(options.rows.isEmpty())label(rows,getString(R.string.assignment_empty_options));
             for(Assignments.Option option:options.rows){if(!option.eligible){label(rows,optionText(option));}else row(rows,optionText(option) + (hasReturnRoute() && option.onWayHome ? "\n" + getString(R.string.assignment_on_way_home) : ""),access!=null&&access.canAssign(options.order.needsReassignPermission())&&(options.order.newAssignment()||options.order.reassignable()),()->{selected=option;stage=FORM;clearReason();message=0;((Button)findViewById(R.id.assignmentConfirm)).setText(options.order.reassignable()?R.string.assignment_reassign:R.string.assignment_prepare);render();});
                 for(String blocker:option.blockers)label(rows,getString(blocker(blocker)));}}

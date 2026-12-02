@@ -60,6 +60,34 @@ public final class AssignmentUiInstrumentationTest {
         androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withText(R.string.assignment_yes)).inRoot(org.hamcrest.Matchers.allOf(androidx.test.espresso.matcher.RootMatchers.isDialog(),new org.hamcrest.TypeSafeMatcher<androidx.test.espresso.Root>(){
             @Override protected boolean matchesSafely(androidx.test.espresso.Root root){return root.getDecorView().hasWindowFocus();}
             @Override public void describeTo(org.hamcrest.Description d){d.appendText("focused confirmation dialog");}})).perform(androidx.test.espresso.action.ViewActions.click());}
+    private void selectRegion(String button, String region) {
+        androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withText(button))
+                .perform(androidx.test.espresso.action.ViewActions.scrollTo(), androidx.test.espresso.action.ViewActions.click());
+        androidx.test.espresso.Espresso.onData(org.hamcrest.Matchers.equalTo(region))
+                .perform(androidx.test.espresso.action.ViewActions.click());
+    }
+    private boolean candidateHasHomeBadge() {
+        for (int i = 0; i < rows().getChildCount(); i++) {
+            View child = rows().getChildAt(i);
+            if (child instanceof Button && ((Button) child).getText().toString().contains("По пути домой")) return true;
+        }
+        return false;
+    }
+    @Test public void showsHomeBadgeOnlyAfterConfirmingRegionsAndKeepsAssignmentManual() throws Exception {
+        AssignmentServer server = new AssignmentServer();
+        launch(server);
+        chooseRow();
+        await(() -> rows().getChildCount() > 1 && screen.findViewById(R.id.assignmentProgress).getVisibility() == View.GONE);
+        instrumentation.runOnMainSync(() -> assertFalse(candidateHasHomeBadge()));
+        selectRegion("Регион посадки: Не выбран", "Москва");
+        instrumentation.runOnMainSync(() -> assertFalse(candidateHasHomeBadge()));
+        selectRegion("Регион высадки: Не выбран", "Нижегородская область");
+        await(this::candidateHasHomeBadge);
+        assertEquals(0, server.commands.get());
+        chooseRow();
+        await(() -> screen.findViewById(R.id.assignmentReason).isShown());
+        assertEquals(0, server.commands.get());
+    }
     @Test public void explicitConfirmationRequiresReasonAndUsesCurrentOrderRevision()throws Exception {
         AssignmentServer server=new AssignmentServer();launch(server);choosePair();click(R.id.assignmentConfirm);instrumentation.runOnMainSync(()->assertNotNull(((EditText)screen.findViewById(R.id.assignmentReason)).getError()));assertEquals(0,server.commands.get());
         androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withId(R.id.assignmentReason)).perform(androidx.test.espresso.action.ViewActions.click(),androidx.test.espresso.action.ViewActions.typeText("Synthetic reason"));
